@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title>Hỗ trợ khách hàng</title>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css">
+</head>
+<body class="bg-light">
+<div class="container mt-5">
+    <h2 class="text-center mb-3">💬 Chat hỗ trợ khách hàng</h2>
+    <div class="card">
+        <div class="card-body" id="chat-box" style="height:400px; overflow-y:auto; background-color:#f9f9f9;"></div>
+        <div class="card-footer">
+            <div class="input-group">
+                <input type="text" id="message" class="form-control" placeholder="Nhập tin nhắn...">
+                <button class="btn btn-primary" onclick="sendMessage()">Gửi</button>
+            </div>
+        </div>
+    </div>
+</div>
+<script src="https://cdn.jsdelivr.net/npm/sockjs-client@1/dist/sockjs.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/stompjs@2.3.3/lib/stomp.min.js"></script>
+<script>
+    let stompClient = null;
+    let username = prompt("Nhập tên của bạn:");
+    function connect() {
+        const socket = new SockJS('/chat-websocket');
+        stompClient = Stomp.over(socket);
+        stompClient.connect({}, function () {
+            stompClient.subscribe('/topic/publicChat', function (messageOutput) {
+                showMessage(JSON.parse(messageOutput.body));
+            });
+        });
+    }
+    function sendMessage() {
+        const message = document.getElementById("message").value;
+        if (message.trim() === '') return;
+        stompClient.send("/app/sendMessage", {}, JSON.stringify({ sender: username, content: message }));
+        document.getElementById("message").value = '';
+    }
+    function showMessage(message) {
+        const box = document.getElementById("chat-box");
+        const msg = `<p><strong>${message.sender}</strong> [${message.time}]: ${message.content}</p>`;
+        box.innerHTML += msg;
+        box.scrollTop = box.scrollHeight;
+    }
+    connect();
+</script>
+</body>
+</html>
